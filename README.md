@@ -48,3 +48,7 @@ samples/   演示用企业文档
 2. `POST /api/documents/{id}/process` 触发 LLM 归纳 + 抽取
 3. `GET /api/ontology/object-types` 看本体草案 → `POST /api/review/object_type/{id}/approve` 审核
 4. `GET /api/objects/graph` 拿图谱在前端可视化，或让 AI 应用走 REST/MCP 查询
+
+### 浏览图谱
+
+类型、来源徽章和标题搜索可叠加，作用于当前已加载的图谱快照。200 个节点及以上使用网格布局，缩放或平移期间暂时隐藏边。点击节点查看属性、一跳邻居和原文片段。展开文件名可查看原文，文档被删除或重新分块后失效的片段会保留 ID。手动录入的节点可能没有原文。

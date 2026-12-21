@@ -14,3 +14,4 @@ FastAPI 路由层：每个领域一个模块，挂载见 `app/main.py`。无业�
 
 - 路由自身不带 prefix，由 main.py 挂载时统一给 /api/<name>（历史 bug：双层前缀）
 - 返回 ORM 对象时用 `app/schemas.py` 的 Out 模型；review.py 的队列是例外（直接序列化）
+- GET /api/documents/sources/{object_id} 按来源顺序返回文件名、段号与正文，缺失项标为 missing。

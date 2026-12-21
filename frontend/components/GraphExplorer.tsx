@@ -25,7 +25,7 @@ const TYPE_PALETTE: Record<string, string> = {
 };
 const FALLBACK_COLOR = "#5b6478";
 
-type GraphNode = { id: string; title: string; object_type_name: string };
+type GraphNode = { id: string; title: string; object_type_name: string; provenance: string };
 type GraphEdge = { id: string; source: string; target: string; link_type_name: string };
 type Graph = { nodes: GraphNode[]; edges: GraphEdge[] };
 
@@ -41,6 +41,7 @@ type ObjectDetail = {
   properties: Record<string, string>;
   provenance: string;
   confidence: number;
+  sources: { id: string; filename: string; seq: number; text: string; missing?: boolean }[];
   neighbors: Neighbor[];
 };
 
@@ -51,6 +52,11 @@ function colorFor(type: string) {
 export default function GraphExplorer() {
   const ref = useRef<HTMLDivElement>(null);
   const cyRef = useRef<Core | null>(null);
+  const request = useRef<AbortController | null>(null);
+  const [kind, setKind] = useState("");
+  const [badge, setBadge] = useState("");
+  const [search, setSearch] = useState("");
+  const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState<ObjectDetail | null>(null);
@@ -58,18 +64,31 @@ export default function GraphExplorer() {
   const [types, setTypes] = useState<Record<string, string>>({});
 
   const loadDetail = useCallback(async (nodeId: string, fallbackType: string) => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setError("");
+    setSelected(null);
     setDetailBusy(true);
     try {
-      const resp = await fetch(`${API_BASE}/api/objects/${nodeId}`);
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const detail: ObjectDetail = await resp.json();
+      const get = async (path: string) => {
+        const resp = await fetch(API_BASE + path, { signal: controller.signal });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        return resp.json();
+      };
+      const [detail, sources] = await Promise.all([
+        get("/api/objects/" + nodeId), get("/api/documents/sources/" + nodeId),
+      ]);
+      if (controller.signal.aborted) return;
+      detail.sources = sources;
       // 后端旧版本可能不返回 object_type_name，用图里已知的回退
       if (!detail.object_type_name) detail.object_type_name = fallbackType;
       setSelected(detail);
     } catch (e) {
+      if (controller.signal.aborted) return;
       setError(`加载节点详情失败：${e instanceof Error ? e.message : String(e)}`);
     } finally {
-      setDetailBusy(false);
+      if (!controller.signal.aborted) setDetailBusy(false);
     }
   }, []);
 
@@ -93,7 +112,7 @@ export default function GraphExplorer() {
           container: ref.current,
           elements: [
             ...graph.nodes.map((n) => ({
-              data: { id: n.id, label: n.title, type: n.object_type_name, color: colorFor(n.object_type_name) },
+              data: { id: n.id, label: n.title, badge: n.provenance, type: n.object_type_name, color: colorFor(n.object_type_name) },
             })),
             ...graph.edges.map((e) => ({
               data: { id: e.id, source: e.source, target: e.target, label: e.link_type_name },
@@ -133,7 +152,8 @@ export default function GraphExplorer() {
               },
             },
           ],
-          layout: { name: "cose", animate: false, padding: 24, idealEdgeLength: 80 },
+          hideEdgesOnViewport: graph.nodes.length >= 200,
+          layout: graph.nodes.length >= 200 ? { name: "grid", padding: 24 } : { name: "cose", animate: false, padding: 24, idealEdgeLength: 80 },
         });
         cyRef.current = cy;
         cy.on("tap", "node", (evt: { target: NodeSingular }) => {
@@ -149,16 +169,49 @@ export default function GraphExplorer() {
       });
     return () => {
       cancelled = true;
+      request.current?.abort();
       cyRef.current?.destroy();
       cyRef.current = null;
     };
   }, [loadDetail]);
+
+  useEffect(() => {
+    const cy = cyRef.current;
+    if (!cy || loading) return;
+    request.current?.abort();
+    setDetailBusy(false);
+    setSelected(null);
+    const query = search.trim().toLowerCase();
+    const matches = cy.nodes().filter(n =>
+      (!kind || n.data("type") === kind) &&
+      (!badge || n.data("badge") === badge) &&
+      n.data("label").toLowerCase().includes(query)
+    );
+    cy.batch(() => {
+      cy.nodes().unselect().style("display", "none");
+      matches.style("display", "element");
+    });
+    if (matches.length) cy.fit(matches, 36);
+    setCount(matches.length);
+  }, [loading, kind, badge, search]);
 
   const legendTypes = Object.keys(types);
 
   return (
     <div className="graph-wrap">
       <div className="graph-canvas-wrap">
+        <div className="graph-filters">
+          <input aria-label="搜索节点" placeholder="搜索节点" value={search} onChange={e => setSearch(e.target.value)} />
+          <select aria-label="对象类型" value={kind} onChange={e => setKind(e.target.value)}>
+            <option value="">全部类型</option>
+            {legendTypes.map(t => <option key={t}>{t}</option>)}
+          </select>
+          <select aria-label="来源" value={badge} onChange={e => setBadge(e.target.value)}>
+            <option value="">全部来源</option>
+            {["human", "llm", "llm_approved"].map(t => <option key={t}>{t}</option>)}
+          </select>
+          <span role="status">{count} 个节点</span>
+        </div>
         {loading && <p className="status">加载图谱中…</p>}
         {error && <p className="status" style={{ color: "#dc322f" }}>{error}</p>}
         <div id="graph" ref={ref} />
@@ -198,6 +251,14 @@ export default function GraphExplorer() {
                     ))}
                   </tbody>
                 </table>
+              )}
+              <h4>原文片段（{selected.sources.length}）</h4>
+              {selected.sources.map(source => source.missing ?
+                <p key={source.id}>片段已失效 · {source.id}</p> :
+                <details key={source.id}>
+                  <summary>{source.filename} · 第 {source.seq + 1} 段</summary>
+                  <p>{source.text}</p>
+                </details>
               )}
               <h4>邻居（{selected.neighbors.length}）</h4>
               <ul className="neighbors">
