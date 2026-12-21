@@ -62,3 +62,16 @@ curl -N http://localhost:8000/api/tables/import \
 支持 UTF-8 CSV 和 XLSX 首个工作表，上传上限 10 MiB，工作簿解压后上限 64 MiB。表头须唯一，映射从列名指向属性名，空属性不写入。编号请用文本列。日期用 ISO 日期，布尔值用 true/false 或 1/0。每行生成一个已批准的 human 节点，不推断关系。同类型按规范化标题去重，保留已有数据或首次出现的行。
 
 响应为逐行 JSON。每 250 行及尾批返回 pending 和累计 processed，只有末行 completed 才代表提交成功，含 inserted 和 skipped。流中 failed 会回滚整次导入，不能仅凭 HTTP 200 判断成功。可用 GET /api/objects/graph?limit=1000 查看图谱。
+
+### 保健食品话术初筛 v0
+
+使用 health-commerce 模板中的已审核 product 对象 ID。以下演示使用虚构产品和受限成分，结果见 [报告样例](docs/demo/compliance-v0.json)，其中 ID 来自临时测试库。
+
+```bash
+curl -s http://localhost:8000/api/compliance/check -H 'Content-Type: application/json' \
+  -d '{"product_id":"替换成产品ID","market":"eu","script":"这是最佳选择。治疗失眠，比药物更安全！"}'
+```
+
+初筛按句标出绝对化、治疗宣称和药物比较。整段话术另核对已审核的 contains_ingredient 和 certified_by 关系，restricted_markets 使用逗号分隔的市场代码（如 eu,us）。缺失证据需补查，资质编号存在不等于证照有效。样例台账是演示依据，关键词可能命中警示或否定句，初筛不能替代法务审核。
+
+可在请求中显式设置 `"use_llm":true`，将话术和规则名提交给已配置模型补查改写。模型引用须逐字匹配原句，调用失败或引用无效返回 502。默认只运行本地检查。

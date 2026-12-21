@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.modules.api import documents, objects, ontology, tables, review, search
+from app.modules.api import compliance, documents, objects, ontology, review, search, tables
 from app.db import Base, engine, run_legacy_migrations
 
 app = FastAPI(title="ontology-fondry", version="0.1.0")
@@ -17,6 +17,7 @@ app.include_router(tables.router, prefix="/api/tables", tags=["tables"])
 app.include_router(ontology.router, prefix="/api/ontology", tags=["ontology"])
 app.include_router(objects.router, prefix="/api/objects", tags=["objects"])
 app.include_router(search.router, prefix="/api/search", tags=["search"])
+app.include_router(compliance.router, prefix="/api/compliance", tags=["compliance"])
 app.include_router(review.router, prefix="/api/review", tags=["review"])
 
 

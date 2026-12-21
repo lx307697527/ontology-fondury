@@ -17,3 +17,5 @@ LLM 管线与文本处理。所有外部模型调用只发生在 `llm.py`，所�
 - 错误路径兜底（FEAT-001 层 4）：`llm.py` 客户端 `timeout=120s` + `max_retries=1` + `complete_json` 3 次循环（非法 JSON/网络错均兜底，最终抛 ValueError/RuntimeError）；`pipeline.py` 外层 catch 把任何失败落 `document.failed` + 错误串，induction 硬失败（无可复用本体）前显式落 `ExtractionRun.status=failed` 再抛，降级分支同样落 failed
 - 评估集与跑分脚本在 `../../../eval/`（backend/eval，不在本模块地图管辖内）
 - `tables.py` — CSV/XLSX 分批读取、属性转换、按对象身份去重和事务写入。
+
+- `compliance.py` — 保健食品 v0 规则、模型引用校验、市场与资质证据。
