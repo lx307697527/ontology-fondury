@@ -98,3 +98,9 @@ curl -G http://localhost:8000/api/review/audit-logs \
 ```
 
 仅返回 approve 和 reject，按时间从新到旧排列。actor、entity、entity_id 可组合精确匹配。start 含边界，end 不含边界，均需指定时区，响应时间为 UTC。offset 从 0 开始，limit 默认 50，最大 200。审核备注见 detail.comment。actor 沿用审核请求中填写的姓名，未做身份认证，接口仅适用于可信环境。
+
+### 对象多跳查询
+
+`GET /api/objects/{id}?depth=2&link_type=supplies&provenance=human&limit=200` 双向广度优先遍历。depth 默认 1，最多 5。limit 限制全部返回关系数，默认 200，最多 1000。每条记录提供 depth、parent_id 和相对父节点的 direction。同层可保留多条最短路径关系，每个节点只展开一次。先取出边再取入边。筛选作用于每跳的关系名和邻居徽章，不限制起点，未命中的节点不会继续展开。
+
+`GET /api/objects/graph?type_name=company&provenance=human&limit=100` 先筛选再按全图度数选取节点（最多 1000），仅返回两端均入选的边。对象列表也支持 provenance，取值为 llm、llm_approved 或 human。
