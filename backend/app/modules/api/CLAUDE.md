@@ -14,3 +14,4 @@ FastAPI 路由层：每个领域一个模块，挂载见 `app/main.py`。无业�
 
 - 路由自身不带 prefix，由 main.py 挂载时统一给 /api/<name>（历史 bug：双层前缀）
 - 返回 ORM 对象时用 `app/schemas.py` 的 Out 模型；review.py 的队列是例外（直接序列化）
+- 对象详情支持双向分层遍历、关系和邻居徽章筛选，graph 在节点截取前筛选类型和徽章。

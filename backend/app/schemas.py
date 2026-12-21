@@ -98,6 +98,8 @@ class ObjectOut(BaseModel):
 
 
 class NeighborOut(BaseModel):
+    depth: int = 1
+    parent_id: str | None = None
     link_type_id: str
     link_type_name: str
     direction: str  # out / in

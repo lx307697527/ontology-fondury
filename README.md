@@ -48,3 +48,9 @@ samples/   演示用企业文档
 2. `POST /api/documents/{id}/process` 触发 LLM 归纳 + 抽取
 3. `GET /api/ontology/object-types` 看本体草案 → `POST /api/review/object_type/{id}/approve` 审核
 4. `GET /api/objects/graph` 拿图谱在前端可视化，或让 AI 应用走 REST/MCP 查询
+
+### 对象多跳查询
+
+`GET /api/objects/{id}?depth=2&link_type=supplies&provenance=human&limit=200` 双向广度优先遍历。depth 默认 1，最多 5。limit 限制全部返回关系数，默认 200，最多 1000。每条记录提供 depth、parent_id 和相对父节点的 direction。同层可保留多条最短路径关系，每个节点只展开一次。先取出边再取入边。筛选作用于每跳的关系名和邻居徽章，不限制起点，未命中的节点不会继续展开。
+
+`GET /api/objects/graph?type_name=company&provenance=human&limit=100` 先筛选再按全图度数选取节点（最多 1000），仅返回两端均入选的边。对象列表也支持 provenance，取值为 llm、llm_approved 或 human。
