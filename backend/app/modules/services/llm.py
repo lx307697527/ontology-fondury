@@ -10,7 +10,7 @@ _JSON_ONLY = "只输出一个合法的 JSON 对象，不要包含 markdown 代�
 
 # 提示词版本化：改提示词必须递增版本号，随 ExtractionRun.model 落库（如 gpt-4o-mini@prompt-v1）
 # v2（2026-08-16）：修正"克制建模"压掉运营角色/组织单元、造词加业务前缀两类回归（见 eval report 对比）
-PROMPT_VERSION = "v2"
+PROMPT_VERSION = "v3"
 
 INDUCTION_SYSTEM = f"""你是一位企业本体（ontology）架构师，风格参照 Palantir Foundry 的建模方法：以业务运营为中心，而不是照搬源系统的表结构。
 
@@ -85,9 +85,9 @@ class LLM:
                 )
         raise ValueError(f"LLM 连续 3 次未能输出合法 JSON：{last_error}")
 
-    def induce_schema(self, sample_chunks: list[str]) -> dict:
+    def induce_schema(self, sample_chunks: list[str], terms: str = "") -> dict:
         samples = "\n\n---\n\n".join(f"【片段 {i + 1}】\n{c}" for i, c in enumerate(sample_chunks))
-        return self.complete_json(INDUCTION_SYSTEM, f"以下是同一批企业文档的抽样片段：\n\n{samples}")
+        return self.complete_json(INDUCTION_SYSTEM + ("\n" + terms if terms else ""), f"以下是同一批企业文档的抽样片段：\n\n{samples}")
 
     def extract_instances(self, chunk: str, schema_digest: str) -> dict:
         return self.complete_json(

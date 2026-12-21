@@ -1,0 +1,69 @@
+{
+  "version": "v0",
+  "checked_at": "2026-12-21T10:36:47.717340Z",
+  "product_id": "9a0eb568503f4087bb6cf3dc1d4eadd0",
+  "market": "eu",
+  "script": "这是最佳选择。治疗失眠，比药物更安全！",
+  "use_llm": false,
+  "conclusion": "需人工复核",
+  "findings": [
+    {
+      "line": 1,
+      "sentence": "这是最佳选择。",
+      "rule": "absolute",
+      "reason": "绝对化宣传",
+      "source": "广告法第九条第三项",
+      "method": "keyword"
+    },
+    {
+      "line": 2,
+      "sentence": "治疗失眠，比药物更安全！",
+      "rule": "medical",
+      "reason": "疾病治疗或替代药物宣称",
+      "source": "samples/health-commerce/konuo-influencer-script-ledger.md L20,L48",
+      "method": "keyword"
+    },
+    {
+      "line": 2,
+      "sentence": "治疗失眠，比药物更安全！",
+      "rule": "category",
+      "reason": "保健食品与药物比较",
+      "source": "samples/health-commerce/konuo-influencer-script-ledger.md L19,L49",
+      "method": "keyword"
+    },
+    {
+      "rule": "restricted_market",
+      "scope": "script",
+      "reason": "成分在目标市场受限，请核实适用条件",
+      "source": {
+        "relation": "contains_ingredient",
+        "link_id": "8b1c45f1f824428d9e39725a67621f78",
+        "object_id": "f536bec9b9004dd1a6e270c8d7442f50",
+        "title": "演示原料",
+        "chunk_id": "demo-chunk",
+        "field": "restricted_markets",
+        "value": "eu, us"
+      }
+    },
+    {
+      "rule": "missing_evidence",
+      "scope": "script",
+      "reason": "未找到已审核的资质编号",
+      "source": {
+        "product_id": "9a0eb568503f4087bb6cf3dc1d4eadd0",
+        "relation": "certified_by"
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "relation": "contains_ingredient",
+      "link_id": "8b1c45f1f824428d9e39725a67621f78",
+      "object_id": "f536bec9b9004dd1a6e270c8d7442f50",
+      "title": "演示原料",
+      "chunk_id": "demo-chunk",
+      "field": "restricted_markets",
+      "value": "eu, us"
+    }
+  ]
+}

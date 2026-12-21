@@ -1,3 +1,4 @@
+from app.modules.services.templates import vocabulary
 import re
 import traceback
 from datetime import datetime, timezone
@@ -50,7 +51,9 @@ def _process(db: Session, doc: Document) -> ProcessResult:
     db.commit()
     # induction 失败时降级：若库里已有归纳过的本体，直接复用进抽取，不整文档 failed
     try:
-        proposal = llm.induce_schema(chunks_text[:_SAMPLE_CHUNKS])
+        terms = vocabulary(db)
+        samples = chunks_text[:_SAMPLE_CHUNKS]
+        proposal = llm.induce_schema(samples, terms) if terms else llm.induce_schema(samples)
         new_types = _merge_proposed_schema(db, proposal, doc.id)
         induction_run.status, induction_run.finished_at = "ok", datetime.now(timezone.utc)
         induction_run.summary = {
@@ -78,7 +81,7 @@ def _process(db: Session, doc: Document) -> ProcessResult:
     db.commit()
     failed_chunks: list[dict] = []
     for chunk in chunks:
-        digest = _schema_digest(db)
+        digest = _schema_digest(db) + "\n" + vocabulary(db)
         try:
             result = llm.extract_instances(chunk.text, digest)
         except Exception as e:  # noqa: BLE001 - 单块 LLM 调用失败不应整文档 failed；记录后继续下一块
