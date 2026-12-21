@@ -75,3 +75,16 @@ curl -s http://localhost:8000/api/compliance/check -H 'Content-Type: application
 初筛按句标出绝对化、治疗宣称和药物比较。整段话术另核对已审核的 contains_ingredient 和 certified_by 关系，restricted_markets 使用逗号分隔的市场代码（如 eu,us）。缺失证据需补查，资质编号存在不等于证照有效。样例台账是演示依据，关键词可能命中警示或否定句，初筛不能替代法务审核。
 
 可在请求中显式设置 `"use_llm":true`，将话术和规则名提交给已配置模型补查改写。模型引用须逐字匹配原句，调用失败或引用无效返回 502。默认只运行本地检查。
+
+### 行业模板
+
+Compose 将仓库的 templates 目录只读挂载到 API 容器的 /templates。独立运行后端请从源码树启动。加载前检查同名类型，操作对共享数据库生效，管理接口仅应向可信管理员开放。
+
+```bash
+curl http://localhost:8000/api/templates
+curl -X PUT http://localhost:8000/api/templates/health-commerce
+# 仅在不再需要且没有实例或其他关系引用时卸载
+curl -X DELETE http://localhost:8000/api/templates/health-commerce
+```
+
+加载后类型为 approved，provenance 为 template，owner 为模板名。重复 PUT 不更新已加载版本。归纳与抽取提示词均包含行业中英文名称映射，模型仍能提出新类型。重名冲突或卸载时存在引用会返回 409，整个事务回滚。新增模板请遵循 health-commerce.yaml 的结构，文件名须与 name 一致。

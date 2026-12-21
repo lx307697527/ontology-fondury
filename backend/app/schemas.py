@@ -29,6 +29,7 @@ class ObjectTypeIn(BaseModel):
 
 
 class ObjectTypeOut(BaseModel):
+    owner: str | None = None
     model_config = ConfigDict(from_attributes=True)
 
     id: str
@@ -53,6 +54,7 @@ class LinkTypeIn(BaseModel):
 
 
 class LinkTypeOut(BaseModel):
+    owner: str | None = None
     model_config = ConfigDict(from_attributes=True)
 
     id: str
