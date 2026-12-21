@@ -5,6 +5,9 @@ description = "ontology-fondry backend: LLM-native enterprise knowledge graph pl
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
+    "pandas>=2.2",
+    "openpyxl>=3.1.5",
+    "defusedxml>=0.7.1",
     "uvicorn[standard]>=0.30",
     "sqlalchemy>=2.0",
     "psycopg[binary]>=3.2",

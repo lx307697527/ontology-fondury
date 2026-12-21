@@ -22,12 +22,13 @@ def create_object_type(payload: ObjectTypeIn, db: Session = Depends(get_db)):
     if db.scalar(select(ObjectType).where(ObjectType.name == payload.name)):
         raise HTTPException(409, f"object type 已存在：{payload.name}")
     obj_type = ObjectType(
-        **payload.model_dump(),
+        **payload.model_dump(exclude={"properties"}),
         properties=[p.model_dump() for p in payload.properties],
         status="approved",
         provenance="human",
     )
     db.add(obj_type)
+    db.flush()  # Generate the type ID before recording the audit event.
     db.add(AuditLog(action="create", entity="object_type", entity_id=obj_type.id, detail=payload.model_dump(mode="json")))
     db.commit()
     return obj_type
