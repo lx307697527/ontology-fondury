@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import Document, ExtractionRun
+from app.models import Chunk, Document, ExtractionRun, Object
 from app.schemas import DocumentOut, ProcessResult
 from app.modules.services import parsing
 from app.modules.services.pipeline import run_pipeline
@@ -60,6 +60,20 @@ def delete_document(document_id: str, db: Session = Depends(get_db)):
     db.delete(doc)
     db.commit()
     return {"deleted": document_id}
+
+
+@router.get("/sources/{object_id}")
+def object_sources(object_id: str, db: Session = Depends(get_db)):
+    obj = db.get(Object, object_id)
+    if obj is None:
+        raise HTTPException(404, "object not found")
+    rows = db.execute(
+        select(Chunk.id, Document.filename, Chunk.seq, Chunk.text)
+        .join(Document, Chunk.document_id == Document.id)
+        .where(Chunk.id.in_(obj.source_chunk_ids))
+    ).mappings()
+    found = {row["id"]: dict(row) for row in rows}
+    return [found.get(key, {"id": key, "missing": True}) for key in obj.source_chunk_ids]
 
 
 @router.get("/{document_id}/progress")

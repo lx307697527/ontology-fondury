@@ -232,3 +232,9 @@ nav a, main a { color:#93bcff; }
 .catalog pre { overflow:auto; }
 .catalog button { margin:6px; }
 .drop { border:1px dashed #7185ad; padding:16px; border-radius:8px; flex-wrap:wrap; }
+.graph-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.graph-filters :is(input, select) { background: #12141c; color: #e6e8ee; border: 1px solid #3a4358; border-radius: 6px; padding: 8px; max-width: 100%; }
+.graph-side { min-width: 0; overflow-wrap: anywhere; }
+.detail summary { cursor: pointer; }
+.detail details p { white-space: pre-wrap; max-height: 240px; overflow: auto; }
+@media (max-width: 760px) { .graph-wrap { grid-template-columns: 1fr; } }
