@@ -88,3 +88,13 @@ curl -X DELETE http://localhost:8000/api/templates/health-commerce
 ```
 
 加载后类型为 approved，provenance 为 template，owner 为模板名。重复 PUT 不更新已加载版本。归纳与抽取提示词均包含行业中英文名称映射，模型仍能提出新类型。重名冲突或卸载时存在引用会返回 409，整个事务回滚。新增模板请遵循 health-commerce.yaml 的结构，文件名须与 name 一致。
+
+### 查询审核历史
+
+```bash
+curl -G http://localhost:8000/api/review/audit-logs \
+  --data-urlencode 'entity=object_type' --data-urlencode 'actor=chen' \
+  --data-urlencode 'start=2026-01-01T00:00:00+08:00' --data-urlencode 'limit=20'
+```
+
+仅返回 approve 和 reject，按时间从新到旧排列。actor、entity、entity_id 可组合精确匹配。start 含边界，end 不含边界，均需指定时区，响应时间为 UTC。offset 从 0 开始，limit 默认 50，最大 200。审核备注见 detail.comment。actor 沿用审核请求中填写的姓名，未做身份认证，接口仅适用于可信环境。

@@ -19,3 +19,5 @@ FastAPI 路由层：每个领域一个模块，挂载见 `app/main.py`。无业�
 - `compliance.py` — POST /api/compliance/check，已审核产品的话术初筛。
 
 - `templates.py` — 行业模板列表、加载及卸载。
+
+- `GET /api/review/audit-logs` — 按操作人、实体及时间段分页查询审批与驳回记录。

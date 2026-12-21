@@ -154,3 +154,13 @@ class ProcessResult(BaseModel):
 class ReviewAction(BaseModel):
     actor: str = "anonymous"
     comment: str = ""
+
+
+class AuditEntry(BaseModel):
+    id: str
+    actor: str
+    action: str
+    entity: str
+    entity_id: str
+    detail: dict
+    created_at: datetime
