@@ -48,3 +48,9 @@ samples/   演示用企业文档
 2. `POST /api/documents/{id}/process` 触发 LLM 归纳 + 抽取
 3. `GET /api/ontology/object-types` 看本体草案 → `POST /api/review/object_type/{id}/approve` 审核
 4. `GET /api/objects/graph` 拿图谱在前端可视化，或让 AI 应用走 REST/MCP 查询
+
+### PR 验证
+
+GitHub Actions 在 PR 和 main 推送上执行三项检查。backend 使用独立 PostgreSQL 16 和 Python 3.12 运行 pytest，frontend 使用 Node 22 执行 npm ci 和生产构建，compose 在干净的 runner 上构建并检查 API 与首页。启动检查使用占位密钥，不调用外部模型。完整演示另见 docs/weekly-report-w4.md。
+
+如需强制合并门禁，仓库管理员可在 main 的规则集中将 backend、frontend、compose 设为必需检查。仅提交工作流不会修改仓库保护规则。
