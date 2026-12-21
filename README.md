@@ -104,3 +104,9 @@ curl -G http://localhost:8000/api/review/audit-logs \
 `GET /api/objects/{id}?depth=2&link_type=supplies&provenance=human&limit=200` 双向广度优先遍历。depth 默认 1，最多 5。limit 限制全部返回关系数，默认 200，最多 1000。每条记录提供 depth、parent_id 和相对父节点的 direction。同层可保留多条最短路径关系，每个节点只展开一次。先取出边再取入边。筛选作用于每跳的关系名和邻居徽章，不限制起点，未命中的节点不会继续展开。
 
 `GET /api/objects/graph?type_name=company&provenance=human&limit=100` 先筛选再按全图度数选取节点（最多 1000），仅返回两端均入选的边。对象列表也支持 provenance，取值为 llm、llm_approved 或 human。
+
+### PR 验证
+
+GitHub Actions 在 PR 和 main 推送上执行三项检查。backend 使用独立 PostgreSQL 16 和 Python 3.12 运行 pytest，frontend 使用 Node 22 执行 npm ci 和生产构建，compose 在干净的 runner 上构建并检查 API 与首页。启动检查使用占位密钥，不调用外部模型。完整演示另见 docs/weekly-report-w4.md。
+
+如需强制合并门禁，仓库管理员可在 main 的规则集中将 backend、frontend、compose 设为必需检查。仅提交工作流不会修改仓库保护规则。
