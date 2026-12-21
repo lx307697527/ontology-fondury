@@ -48,3 +48,13 @@ samples/   演示用企业文档
 2. `POST /api/documents/{id}/process` 触发 LLM 归纳 + 抽取
 3. `GET /api/ontology/object-types` 看本体草案 → `POST /api/review/object_type/{id}/approve` 审核
 4. `GET /api/objects/graph` 拿图谱在前端可视化，或让 AI 应用走 REST/MCP 查询
+
+### 查询审核历史
+
+```bash
+curl -G http://localhost:8000/api/review/audit-logs \
+  --data-urlencode 'entity=object_type' --data-urlencode 'actor=chen' \
+  --data-urlencode 'start=2026-01-01T00:00:00+08:00' --data-urlencode 'limit=20'
+```
+
+仅返回 approve 和 reject，按时间从新到旧排列。actor、entity、entity_id 可组合精确匹配。start 含边界，end 不含边界，均需指定时区，响应时间为 UTC。offset 从 0 开始，limit 默认 50，最大 200。审核备注见 detail.comment。actor 沿用审核请求中填写的姓名，未做身份认证，接口仅适用于可信环境。
