@@ -17,6 +17,8 @@ services:
 
   api:
     build: ./backend
+    volumes:
+      - ./templates:/templates:ro
     environment:
       DATABASE_URL: postgresql+psycopg://fondry:fondry@db:5432/fondry
       LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}

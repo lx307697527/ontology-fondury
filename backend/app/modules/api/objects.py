@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Literal
+
+from fastapi import Query, APIRouter, Depends, HTTPException
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -8,6 +10,7 @@ from app.models import Link, LinkType, Object, ObjectType
 from app.schemas import GraphEdge, GraphNode, GraphOut, NeighborOut, ObjectDetailOut, ObjectOut
 
 router = APIRouter()
+Badge = Literal["human", "llm", "llm_approved"]
 
 
 @router.get("", response_model=list[ObjectOut])
@@ -15,12 +18,15 @@ def list_objects(
     type_name: str | None = None,
     q: str | None = None,
     status: str | None = None,
-    limit: int = 100,
+    provenance: Badge | None = None,
+    limit: int = Query(100, ge=1),
     db: Session = Depends(get_db),
 ):
     query = select(Object).order_by(Object.confidence.desc(), Object.created_at.desc())
     if type_name:
         query = query.join(ObjectType).where(ObjectType.name == type_name)
+    if provenance:
+        query = query.where(Object.provenance == provenance)
     if status:
         query = query.where(Object.status == status)
     if q:
@@ -31,11 +37,23 @@ def list_objects(
 
 
 @router.get("/graph", response_model=GraphOut)
-def get_graph(limit: int | None = None, db: Session = Depends(get_db)):
+def get_graph(
+    limit: int | None = Query(None, ge=1),
+    type_name: str | None = None,
+    provenance: Badge | None = None,
+    db: Session = Depends(get_db),
+):
     cap = min(limit or get_settings().max_objects_per_graph, 1000)
+    filters = []
+    if type_name:
+        filters.append(Object.object_type_id == select(ObjectType.id).where(
+            ObjectType.name == type_name).scalar_subquery())
+    if provenance:
+        filters.append(Object.provenance == provenance)
     ranked = (
         select(Object.id, func.count(Link.id).label("degree"))
         .outerjoin(Link, or_(Link.source_object_id == Object.id, Link.target_object_id == Object.id))
+        .where(*filters)
         .group_by(Object.id)
         .subquery()
     )
@@ -47,7 +65,7 @@ def get_graph(limit: int | None = None, db: Session = Depends(get_db)):
     nodes = db.scalars(select(Object).where(Object.id.in_(ids))).all()
     types = {t.id: t for t in db.scalars(select(ObjectType)).all()}
     edges = db.scalars(
-        select(Link).where(or_(Link.source_object_id.in_(ids), Link.target_object_id.in_(ids)))
+        select(Link).where(Link.source_object_id.in_(ids), Link.target_object_id.in_(ids))
     ).all()
     link_types = {lt.id: lt for lt in db.scalars(select(LinkType)).all()}
     kept_ids = {o.id for o in nodes}
@@ -79,28 +97,52 @@ def get_graph(limit: int | None = None, db: Session = Depends(get_db)):
 
 
 @router.get("/{object_id}", response_model=ObjectDetailOut)
-def get_object(object_id: str, db: Session = Depends(get_db)):
+def get_object(
+    object_id: str,
+    depth: int = Query(1, ge=1, le=5),
+    link_type: str | None = None,
+    provenance: Badge | None = None,
+    limit: int = Query(200, ge=1, le=1000),
+    db: Session = Depends(get_db),
+):
     obj = db.get(Object, object_id)
     if obj is None:
         raise HTTPException(404, "object not found")
-    rows = db.execute(
-        select(Link, LinkType, Object)
-        .join(LinkType, Link.link_type_id == LinkType.id)
-        .join(Object, or_(Link.source_object_id == Object.id, Link.target_object_id == Object.id))
-        .where(or_(Link.source_object_id == object_id, Link.target_object_id == object_id))
-        .where(Object.id != object_id)
-        .limit(200)
-    ).all()
     type_names = _type_name_map(db)
-    neighbors = [
-        NeighborOut(
-            link_type_id=link.link_type_id,
-            link_type_name=link_type.name,
-            direction="out" if link.source_object_id == object_id else "in",
-            object=_with_type_name(other, type_names),
-        )
-        for link, link_type, other in rows
-    ]
+    neighbors = []
+    frontier = seen = {object_id}
+    # One query per direction per layer. Keep parallel shortest-path edges,
+    # but expand each vertex once and never return to an earlier layer.
+    for hop in range(1, depth + 1):
+        following = set()
+        for direction, parent, child in (
+            ("out", Link.source_object_id, Link.target_object_id),
+            ("in", Link.target_object_id, Link.source_object_id),
+        ):
+            query = (
+                select(parent, LinkType, Object).select_from(Link)
+                .join(LinkType, Link.link_type_id == LinkType.id)
+                .join(Object, Object.id == child)
+                .where(parent.in_(frontier), child.not_in(seen))
+                .order_by(Link.id)
+            )
+            if link_type:
+                query = query.where(LinkType.name == link_type)
+            if provenance:
+                query = query.where(Object.provenance == provenance)
+            for previous, kind, other in db.execute(query.limit(limit - len(neighbors))):
+                following.add(other.id)
+                neighbors.append(NeighborOut(
+                    depth=hop, parent_id=previous, direction=direction,
+                    link_type_id=kind.id, link_type_name=kind.name,
+                    object=_with_type_name(other, type_names),
+                ))
+            if len(neighbors) == limit:
+                break
+        if not following or len(neighbors) == limit:
+            break
+        seen = seen | following
+        frontier = following
     return ObjectDetailOut(**_with_type_name(obj, type_names).model_dump(), neighbors=neighbors)
 
 

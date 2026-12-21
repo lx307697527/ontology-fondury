@@ -40,6 +40,7 @@ class Chunk(Base):
 
 
 class ObjectType(Base):
+    owner: Mapped[str | None] = mapped_column(String(80), nullable=True)
     __tablename__ = "object_types"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
@@ -56,6 +57,7 @@ class ObjectType(Base):
 
 
 class LinkType(Base):
+    owner: Mapped[str | None] = mapped_column(String(80), nullable=True)
     __tablename__ = "link_types"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)

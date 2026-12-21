@@ -29,6 +29,7 @@ class ObjectTypeIn(BaseModel):
 
 
 class ObjectTypeOut(BaseModel):
+    owner: str | None = None
     model_config = ConfigDict(from_attributes=True)
 
     id: str
@@ -53,6 +54,7 @@ class LinkTypeIn(BaseModel):
 
 
 class LinkTypeOut(BaseModel):
+    owner: str | None = None
     model_config = ConfigDict(from_attributes=True)
 
     id: str
@@ -98,6 +100,8 @@ class ObjectOut(BaseModel):
 
 
 class NeighborOut(BaseModel):
+    depth: int = 1
+    parent_id: str | None = None
     link_type_id: str
     link_type_name: str
     direction: str  # out / in
@@ -152,3 +156,13 @@ class ProcessResult(BaseModel):
 class ReviewAction(BaseModel):
     actor: str = "anonymous"
     comment: str = ""
+
+
+class AuditEntry(BaseModel):
+    id: str
+    actor: str
+    action: str
+    entity: str
+    entity_id: str
+    detail: dict
+    created_at: datetime
