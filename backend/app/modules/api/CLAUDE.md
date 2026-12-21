@@ -25,3 +25,5 @@ FastAPI 路由层：每个领域一个模块，挂载见 `app/main.py`。无业�
 - 对象详情支持双向分层遍历、关系和邻居徽章筛选，graph 在节点截取前筛选类型和徽章。
 
 - GET /api/documents/sources/{object_id} 按来源顺序返回文件名、段号与正文，缺失项标为 missing。
+
+- documents.py 提供文档处理阶段及抽取计数。ontology.py 支持修改关系类型的显示名和说明，保持端点不变。

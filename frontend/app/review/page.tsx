@@ -26,6 +26,7 @@ const ENT_LK = "link";
 export default function ReviewPage() {
   const [q, setQ] = useState<Queue>({ object_types: [], link_types: [], objects: [], links: [] });
   const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState("");
   const [comments, setComments] = useState<Record<string, string>>({});
 
   const refresh = useCallback(async () => {
@@ -42,12 +43,14 @@ export default function ReviewPage() {
   async function act(entity: string, id: string, action: "approve" | "reject") {
     const key = `${entity}:${id}`;
     setBusy(key);
-    await fetch(`${API_BASE}/api/review/${entity}/${id}/${action}`, {
+    setError("");
+    const response = await fetch(`${API_BASE}/api/review/${entity}/${id}/${action}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ actor: "web-ui", comment: comments[key] || "" }),
-    });
+    }).catch(() => null);
     setBusy(null);
+    if (!response?.ok) { setError("审核失败，请重试"); return; }
     setComments((c) => {
       const n = { ...c };
       delete n[key];
@@ -58,21 +61,25 @@ export default function ReviewPage() {
 
   const setComment = (key: string, v: string) => setComments((c) => ({ ...c, [key]: v }));
 
-  function actions(entity: string, id: string, status: string) {
+  function actions(entity: string, id: string, status: string, provenance: string) {
     const key = `${entity}:${id}`;
     if (status !== "draft") return <span className="status">{status}</span>;
     return (
       <div className="row">
+        <details><summary>变更预览</summary>
+          <p>通过 · draft → approved，{provenance} → {provenance === "llm" ? "llm_approved" : provenance}</p>
+          <p>驳回 · draft → archived，保留 {provenance}</p>
+        </details>
         <input
           type="text"
           value={comments[key] || ""}
           onChange={(e) => setComment(key, e.target.value)}
           placeholder="备注"
         />
-        <button disabled={busy === key} onClick={() => act(entity, id, "approve")}>
+        <button disabled={!!busy} onClick={() => act(entity, id, "approve")}>
           通过
         </button>
-        <button disabled={busy === key} onClick={() => act(entity, id, "reject")}>
+        <button disabled={!!busy} onClick={() => act(entity, id, "reject")}>
           驳回
         </button>
       </div>
@@ -88,6 +95,7 @@ export default function ReviewPage() {
 
   return (
     <main>
+      {error && <p role="alert">{error}</p>}
       <h1>审核队列</h1>
       <p className="subtitle">
         审核 LLM 草案：approve 升级徽章（llm→llm_approved）并写审计日志；reject 归档。{" "}
@@ -113,7 +121,7 @@ export default function ReviewPage() {
                   <td>{t.name}</td>
                   <td>{t.display_name}</td>
                   <td>{badge(t.provenance)}</td>
-                  <td>{actions(ENT_OT, t.id, t.status)}</td>
+                  <td>{actions(ENT_OT, t.id, t.status, t.provenance)}</td>
                 </tr>
               ))}
             </tbody>
@@ -139,7 +147,7 @@ export default function ReviewPage() {
                   <td>{t.name}</td>
                   <td>{t.display_name}</td>
                   <td>{badge(t.provenance)}</td>
-                  <td>{actions(ENT_LT, t.id, t.status)}</td>
+                  <td>{actions(ENT_LT, t.id, t.status, t.provenance)}</td>
                 </tr>
               ))}
             </tbody>
@@ -165,7 +173,7 @@ export default function ReviewPage() {
                   <td>{o.object_type_name}</td>
                   <td>{o.title}</td>
                   <td>{badge(o.provenance)}</td>
-                  <td>{actions(ENT_OB, o.id, o.status)}</td>
+                  <td>{actions(ENT_OB, o.id, o.status, o.provenance)}</td>
                 </tr>
               ))}
             </tbody>
@@ -193,7 +201,7 @@ export default function ReviewPage() {
                     {l.source_title} → {l.target_title}
                   </td>
                   <td>{badge(l.provenance)}</td>
-                  <td>{actions(ENT_LK, l.id, l.status)}</td>
+                  <td>{actions(ENT_LK, l.id, l.status, l.provenance)}</td>
                 </tr>
               ))}
             </tbody>

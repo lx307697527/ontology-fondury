@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="zh-CN">
-      <body>{children}</body>
+      <body><nav><a href="/">文档与图谱</a><a href="/catalog">本体目录</a><a href="/review">审核队列</a></nav>{children}</body>
     </html>
   );
 }

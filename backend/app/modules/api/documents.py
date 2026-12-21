@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import Chunk, Document, Object
+from app.models import Chunk, Document, ExtractionRun, Object
 from app.schemas import DocumentOut, ProcessResult
 from app.modules.services import parsing
 from app.modules.services.pipeline import run_pipeline
@@ -74,3 +74,16 @@ def object_sources(object_id: str, db: Session = Depends(get_db)):
     ).mappings()
     found = {row["id"]: dict(row) for row in rows}
     return [found.get(key, {"id": key, "missing": True}) for key in obj.source_chunk_ids]
+
+
+@router.get("/{document_id}/progress")
+def progress(document_id: str, db: Session = Depends(get_db)):
+    doc = db.get(Document, document_id)
+    if not doc:
+        raise HTTPException(404, "document not found")
+    run = db.scalar(select(ExtractionRun).where(ExtractionRun.document_id == document_id)
+                    .order_by(ExtractionRun.started_at.desc()).limit(1))
+    summary = run.summary if run and run.stage == "extraction" else {}
+    return dict(status=doc.status, stage=run.stage if run else None,
+                objects=summary.get("objects_upserted", 0), links=summary.get("links_upserted", 0),
+                failed=len(summary.get("failed_chunks", [])))
