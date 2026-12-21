@@ -48,3 +48,16 @@ samples/   演示用企业文档
 2. `POST /api/documents/{id}/process` 触发 LLM 归纳 + 抽取
 3. `GET /api/ontology/object-types` 看本体草案 → `POST /api/review/object_type/{id}/approve` 审核
 4. `GET /api/objects/graph` 拿图谱在前端可视化，或让 AI 应用走 REST/MCP 查询
+
+### 保健食品话术初筛 v0
+
+使用 health-commerce 模板中的已审核 product 对象 ID。以下演示使用虚构产品和受限成分，结果见 [报告样例](docs/demo/compliance-v0.json)，其中 ID 来自临时测试库。
+
+```bash
+curl -s http://localhost:8000/api/compliance/check -H 'Content-Type: application/json' \
+  -d '{"product_id":"替换成产品ID","market":"eu","script":"这是最佳选择。治疗失眠，比药物更安全！"}'
+```
+
+初筛按句标出绝对化、治疗宣称和药物比较。整段话术另核对已审核的 contains_ingredient 和 certified_by 关系，restricted_markets 使用逗号分隔的市场代码（如 eu,us）。缺失证据需补查，资质编号存在不等于证照有效。样例台账是演示依据，关键词可能命中警示或否定句，初筛不能替代法务审核。
+
+可在请求中显式设置 `"use_llm":true`，将话术和规则名提交给已配置模型补查改写。模型引用须逐字匹配原句，调用失败或引用无效返回 502。默认只运行本地检查。
