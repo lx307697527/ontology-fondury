@@ -110,3 +110,7 @@ curl -G http://localhost:8000/api/review/audit-logs \
 GitHub Actions 在 PR 和 main 推送上执行三项检查。backend 使用独立 PostgreSQL 16 和 Python 3.12 运行 pytest，frontend 使用 Node 22 执行 npm ci 和生产构建，compose 在干净的 runner 上构建并检查 API 与首页。启动检查使用占位密钥，不调用外部模型。完整演示另见 docs/weekly-report-w4.md。
 
 如需强制合并门禁，仓库管理员可在 main 的规则集中将 backend、frontend、compose 设为必需检查。仅提交工作流不会修改仓库保护规则。
+
+### 浏览图谱
+
+类型、来源徽章和标题搜索可叠加，作用于当前已加载的图谱快照。200 个节点及以上使用网格布局，缩放或平移期间暂时隐藏边。点击节点查看属性、一跳邻居和原文片段。展开文件名可查看原文，文档被删除或重新分块后失效的片段会保留 ID。手动录入的节点可能没有原文。

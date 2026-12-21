@@ -223,3 +223,10 @@ th {
   font-size: 12px;
   color: #8b93a7;
 }
+
+.graph-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.graph-filters :is(input, select) { background: #12141c; color: #e6e8ee; border: 1px solid #3a4358; border-radius: 6px; padding: 8px; max-width: 100%; }
+.graph-side { min-width: 0; overflow-wrap: anywhere; }
+.detail summary { cursor: pointer; }
+.detail details p { white-space: pre-wrap; max-height: 240px; overflow: auto; }
+@media (max-width: 760px) { .graph-wrap { grid-template-columns: 1fr; } }
