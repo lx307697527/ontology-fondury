@@ -4,7 +4,7 @@ FastMCP（stdio）server：把知识图谱暴露为 LLM 工具，供外部 LLM �
 
 ## Key files
 
-- `server.py` — FastMCP 实例 + 四个工具：list_object_types / list_link_types / search_objects(q, type_name?, limit?) / get_object_detail(object_id)。工具用 app.db.SessionLocal 手动开 session（不走 FastAPI Depends），查询逻辑与 modules/api 下的 objects.py、search.py 对齐。
+- `server.py` — FastMCP 实例 + 五个工具：list_object_types / list_link_types / search_objects(q, type_name?, limit?) / get_object_neighbors(object_id, depth?, link_type?, provenance?, limit?) / get_object_detail(object_id)。工具用 app.db.SessionLocal 手动开 session（不走 FastAPI Depends），查询逻辑与 modules/api 下的 objects.py、search.py 对齐。
 
 ## 约定
 

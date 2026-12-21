@@ -27,3 +27,4 @@ FastAPI 路由层：每个领域一个模块，挂载见 `app/main.py`。无业�
 - GET /api/documents/sources/{object_id} 按来源顺序返回文件名、段号与正文，缺失项标为 missing。
 
 - documents.py 提供文档处理阶段及抽取计数。ontology.py 支持修改关系类型的显示名和说明，保持端点不变。
+- objects.traverse 提供 REST 与 MCP 共用的分层遍历，调用端验证深度和返回条数。

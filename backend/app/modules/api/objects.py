@@ -108,6 +108,12 @@ def get_object(
     obj = db.get(Object, object_id)
     if obj is None:
         raise HTTPException(404, "object not found")
+    neighbors = traverse(db, object_id, depth, link_type, provenance, limit)
+    return ObjectDetailOut(**_with_type_name(obj, _type_name_map(db)).model_dump(), neighbors=neighbors)
+
+
+def traverse(db: Session, object_id: str, depth: int, link_type: str | None,
+             provenance: Badge | None, limit: int) -> list[NeighborOut]:
     type_names = _type_name_map(db)
     neighbors = []
     frontier = seen = {object_id}
@@ -143,7 +149,8 @@ def get_object(
             break
         seen = seen | following
         frontier = following
-    return ObjectDetailOut(**_with_type_name(obj, type_names).model_dump(), neighbors=neighbors)
+    return neighbors
+
 
 
 def _type_name_map(db: Session) -> dict[str, str]:
