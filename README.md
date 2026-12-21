@@ -114,3 +114,18 @@ GitHub Actions 在 PR 和 main 推送上执行三项检查。backend 使用独�
 ### 浏览图谱
 
 类型、来源徽章和标题搜索可叠加，作用于当前已加载的图谱快照。200 个节点及以上使用网格布局，缩放或平移期间暂时隐藏边。点击节点查看属性、一跳邻居和原文片段。展开文件名可查看原文，文档被删除或重新分块后失效的片段会保留 ID。手动录入的节点可能没有原文。
+
+### 导出审核报告（JSON）
+
+对已审核的产品执行一次新的初筛，并下载报告。将 product_id 替换为产品对象 ID。
+
+```bash
+curl --fail-with-body http://localhost:8000/api/compliance/export \
+  -H 'Content-Type: application/json' \
+  -d '{"product_id":"替换成产品ID","market":"cn","script":"这是最佳选择。"}' \
+  -o audit-report.json
+```
+
+请求与 /api/compliance/check 相同，默认不调用模型。OpenAPI 中的 AuditReport 描述返回结构。schema_version 为 1，checked_at 为 UTC。entities 包含产品、审核通过的成分及资质证据和相应关系。sources 按片段 ID 去重，失效来源标记 missing。timeline 按时间正序列出上述实体的通过与驳回记录，操作人为客户端自报值。
+
+报告可能含原文和审核备注，仅在可信环境中使用，分享前请检查敏感信息。每次导出读取当前数据，不是历史快照或签名凭证。PDF 留待后续阶段。
