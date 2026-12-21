@@ -16,3 +16,4 @@ LLM 管线与文本处理。所有外部模型调用只发生在 `llm.py`，所�
 - objects 按 (object_type_id, title_key) 去重合并属性取并集，links 按三元组唯一
 - 错误路径兜底（FEAT-001 层 4）：`llm.py` 客户端 `timeout=120s` + `max_retries=1` + `complete_json` 3 次循环（非法 JSON/网络错均兜底，最终抛 ValueError/RuntimeError）；`pipeline.py` 外层 catch 把任何失败落 `document.failed` + 错误串，induction 硬失败（无可复用本体）前显式落 `ExtractionRun.status=failed` 再抛，降级分支同样落 failed
 - 评估集与跑分脚本在 `../../../eval/`（backend/eval，不在本模块地图管辖内）
+- `templates.py` — 校验行业 YAML、事务内安装与移除类型，并生成提示词词表。

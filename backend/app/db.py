@@ -22,6 +22,8 @@ def get_db():
 # 项目无 Alembic，create_all 不改既有表；此处幂等补历史迁移。
 # 新增列时：先加 model 字段，再在此追加 IF NOT EXISTS ALTER。
 _LEGACY_MIGRATIONS = [
+    "ALTER TABLE object_types ADD COLUMN IF NOT EXISTS owner VARCHAR(80)",
+    "ALTER TABLE link_types ADD COLUMN IF NOT EXISTS owner VARCHAR(80)",
     "ALTER TABLE links ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'draft'",
 ]
 

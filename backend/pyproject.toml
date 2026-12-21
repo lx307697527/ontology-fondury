@@ -12,6 +12,7 @@ dependencies = [
     "pydantic-settings>=2.4",
     "openai>=1.40",
     "pypdf>=4.0",
+    "pyyaml>=6",
     "python-multipart>=0.0.9",
     "fastmcp>=2.0",
 ]
