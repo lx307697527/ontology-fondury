@@ -22,12 +22,13 @@ def create_object_type(payload: ObjectTypeIn, db: Session = Depends(get_db)):
     if db.scalar(select(ObjectType).where(ObjectType.name == payload.name)):
         raise HTTPException(409, f"object type 已存在：{payload.name}")
     obj_type = ObjectType(
-        **payload.model_dump(),
+        **payload.model_dump(exclude={"properties"}),
         properties=[p.model_dump() for p in payload.properties],
         status="approved",
         provenance="human",
     )
     db.add(obj_type)
+    db.flush()  # Generate the type ID before recording the audit event.
     db.add(AuditLog(action="create", entity="object_type", entity_id=obj_type.id, detail=payload.model_dump(mode="json")))
     db.commit()
     return obj_type
@@ -63,6 +64,21 @@ def create_link_type(payload: LinkTypeIn, db: Session = Depends(get_db)):
         raise HTTPException(400, "source/target object type 不存在")
     link_type = LinkType(**payload.model_dump(), status="approved", provenance="human")
     db.add(link_type)
+    db.flush()
     db.add(AuditLog(action="create", entity="link_type", entity_id=link_type.id, detail=payload.model_dump(mode="json")))
     db.commit()
     return link_type
+
+
+@router.patch("/link-types/{type_id}", response_model=LinkTypeOut)
+def update_link_type(type_id: str, payload: dict[str, str], db: Session = Depends(get_db)):
+    row = db.get(LinkType, type_id)
+    if row is None:
+        raise HTTPException(404, "link type not found")
+    if not payload or payload.keys() - {"display_name", "description"}:
+        raise HTTPException(422, "只能修改名称和说明")
+    for field, value in payload.items():
+        setattr(row, field, value)
+    db.add(AuditLog(action="update", entity="link_type", entity_id=type_id, detail=payload))
+    db.commit()
+    return row

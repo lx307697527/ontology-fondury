@@ -28,15 +28,40 @@ export default function Home() {
   }, [refresh]);
 
   async function upload(file: File) {
+    if (busy) return;
     setBusy("upload");
-    setMessage("");
+    setMessage("上传中…");
     const form = new FormData();
     form.append("file", file);
-    const created = await fetch(`${API_BASE}/api/documents`, { method: "POST", body: form }).then((r) => r.json());
-    await fetch(`${API_BASE}/api/documents/${created.id}/process`, { method: "POST" });
-    setBusy(null);
-    setMessage(`已上传「${file.name}」，后台处理中（LLM 归纳+抽取需要几分钟），稍后刷新查看。`);
-    refresh();
+    try {
+      const base = API_BASE + "/api/documents";
+      const uploaded = await fetch(base, { method: "POST", body: form });
+      if (!uploaded.ok) throw new Error("上传失败");
+      const doc = await uploaded.json();
+      if (doc.status === "failed") throw new Error(doc.error || "解析失败");
+      const url = base + "/" + doc.id;
+      const started = await fetch(url + "/process", { method: "POST" });
+      if (!started.ok) throw new Error("无法开始处理，请检查文件内容");
+      setMessage("已上传，正在处理…");
+      for (let i = 0; i < 300; i++) {
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        const response = await fetch(url + "/progress", { cache: "no-store" });
+        if (!response.ok) throw new Error("进度读取失败，请刷新");
+        const result = await response.json();
+        if (result.status === "failed") throw new Error("处理失败，请检查文档或模型连接");
+        if (result.status === "processed") {
+          setMessage(file.name + " · 写入对象 " + result.objects + "，关系 " + result.links + "，失败片段 " + result.failed);
+          return;
+        }
+        setMessage(result.stage === "extraction" ? "正在抽取对象和关系…" : "正在归纳本体…");
+      }
+      setMessage("后台仍在处理，稍后请刷新");
+    } catch (e) {
+      setMessage(String(e));
+    } finally {
+      setBusy(null);
+      refresh();
+    }
   }
 
   return (
@@ -46,14 +71,16 @@ export default function Home() {
 
       <div className="panel">
         <h2>文档接入</h2>
-        <div className="row">
+        <div className="row drop" onDragOver={e => e.preventDefault()}
+          onDrop={e => { e.preventDefault(); if (e.dataTransfer.files[0]) upload(e.dataTransfer.files[0]); }}>
+          拖入单个文档或
           <input
             type="file"
             accept=".txt,.md,.pdf,.docx"
             onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
             disabled={busy === "upload"}
           />
-          {busy === "upload" && <span className="status">上传中…</span>}
+          {busy && <progress aria-label="处理中" />}
           <button onClick={refresh}>刷新</button>
         </div>
         {message && <p className="status">{message}</p>}

@@ -14,3 +14,4 @@ FastAPI 路由层：每个领域一个模块，挂载见 `app/main.py`。无业�
 
 - 路由自身不带 prefix，由 main.py 挂载时统一给 /api/<name>（历史 bug：双层前缀）
 - 返回 ORM 对象时用 `app/schemas.py` 的 Out 模型；review.py 的队列是例外（直接序列化）
+- documents.py 提供文档处理阶段及抽取计数。ontology.py 支持修改关系类型的显示名和说明，保持端点不变。
