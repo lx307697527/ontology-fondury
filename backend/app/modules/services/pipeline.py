@@ -1,19 +1,19 @@
-from app.modules.services.templates import vocabulary
 import re
 import traceback
 from datetime import datetime, timezone
+from itertools import batched
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.config import get_settings
 from app.models import AuditLog, Chunk, Document, ExtractionRun, Link, LinkType, Object, ObjectType
 from app.schemas import ProcessResult
 from app.modules.services import parsing
 from app.modules.services.llm import LLM
+from app.modules.services.templates import vocabulary
 
 _SAMPLE_CHUNKS = 8
-_MAX_CHUNKS_PER_DOC = 60
+_BATCH_SIZE = 60
 
 
 def run_pipeline(document_id: str, raw_bytes: bytes | None = None) -> ProcessResult:
@@ -35,14 +35,22 @@ def run_pipeline(document_id: str, raw_bytes: bytes | None = None) -> ProcessRes
 
 
 def _process(db: Session, doc: Document) -> ProcessResult:
-    settings = get_settings()
     llm = LLM()
     doc.status = "parsed"
     db.commit()
 
-    db.query(Chunk).filter(Chunk.document_id == doc.id).delete()
-    chunks_text = parsing.chunk_text(doc.raw_text)[:_MAX_CHUNKS_PER_DOC]
-    chunks = [Chunk(document_id=doc.id, seq=i, text=t) for i, t in enumerate(chunks_text)]
+    chunks_text = parsing.chunk_text(doc.raw_text)
+    # Keep stable source IDs when the same document is processed again.
+    old = {row.seq: row for row in db.scalars(select(Chunk).where(Chunk.document_id == doc.id))}
+    chunks = []
+    for seq, text in enumerate(chunks_text):
+        row = old.pop(seq, None)
+        if row is not None and row.text != text:
+            db.delete(row)
+            row = None
+        chunks.append(row or Chunk(document_id=doc.id, seq=seq, text=text))
+    for stale in old.values():
+        db.delete(stale)
     db.add_all(chunks)
     db.commit()
 
@@ -80,15 +88,18 @@ def _process(db: Session, doc: Document) -> ProcessResult:
     db.add(extraction_run)
     db.commit()
     failed_chunks: list[dict] = []
-    for chunk in chunks:
+    for batch in batched(chunks, _BATCH_SIZE):
         digest = _schema_digest(db) + "\n" + vocabulary(db)
-        try:
-            result = llm.extract_instances(chunk.text, digest)
-        except Exception as e:  # noqa: BLE001 - 单块 LLM 调用失败不应整文档 failed；记录后继续下一块
-            failed_chunks.append({"chunk_seq": chunk.seq, "error": f"{type(e).__name__}: {e}"[:200]})
-            continue
-        objects_upserted += _upsert_objects(db, result.get("objects", []), chunk.id)
-        links_upserted += _upsert_links(db, result.get("links", []), chunk.id)
+        db.commit()  # Release the read transaction before waiting for the model.
+        for chunk in batch:
+            try:
+                result = llm.extract_instances(chunk.text, digest)
+            except Exception as e:  # LLM.complete_json has already retried this chunk.
+                failed_chunks.append({"chunk_seq": chunk.seq, "error": f"{type(e).__name__}: {e}"[:200]})
+                continue
+            objects_upserted += _upsert_objects(db, result.get("objects", []), chunk.id)
+            links_upserted += _upsert_links(db, result.get("links", []), chunk.id)
+            db.commit()
     extraction_run.status = "ok" if not failed_chunks else "partial"
     extraction_run.finished_at = datetime.now(timezone.utc)
     extraction_run.summary = {
@@ -179,7 +190,7 @@ def _schema_digest(db: Session) -> str:
 
 
 def _upsert_objects(db: Session, items: list[dict], chunk_id: str) -> int:
-    count = 0
+    touched = set()
     for item in items:
         type_name = _slug(item.get("type", ""))
         title = str(item.get("title", "")).strip()
@@ -211,13 +222,13 @@ def _upsert_objects(db: Session, items: list[dict], chunk_id: str) -> int:
                     source_chunk_ids=[chunk_id],
                 )
             )
-        count += 1
-    db.commit()
-    return count
+        db.flush()  # autoflush=False: subsequent rows must see this identity.
+        touched.add((obj_type.id, key))
+    return len(touched)
 
 
 def _upsert_links(db: Session, items: list[dict], chunk_id: str) -> int:
-    count = 0
+    touched = set()
     for item in items:
         link_name = _slug(item.get("link_type", ""))
         src_title, tgt_title = _title_key(item.get("source_title", "")), _title_key(item.get("target_title", ""))
@@ -239,12 +250,14 @@ def _upsert_links(db: Session, items: list[dict], chunk_id: str) -> int:
         )
         conf = max(0.0, min(1.0, float(item.get("confidence", 0.5))))
         if existing:
+            if conf > existing.confidence or not existing.source_chunk_id:
+                existing.source_chunk_id = chunk_id
             existing.confidence = max(existing.confidence, conf)
         else:
             db.add(Link(link_type_id=link_type.id, source_object_id=src.id, target_object_id=tgt.id, confidence=conf, source_chunk_id=chunk_id))
-        count += 1
-    db.commit()
-    return count
+        db.flush()
+        touched.add((link_type.id, src.id, tgt.id))
+    return len(touched)
 
 
 def _slug(name: str) -> str:

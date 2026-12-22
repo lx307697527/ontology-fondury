@@ -6,6 +6,7 @@
 报告落盘 eval/reports/report-<时间戳>.json，含逐条命中明细，供每周对比。
 """
 
+import argparse
 import json
 import re
 import sys
@@ -24,9 +25,9 @@ def _slug(name: str) -> str:
     return re.sub(r"[^a-z0-9_]", "", str(name).strip().lower().replace("-", "_"))
 
 
-def load_samples() -> list[dict]:
+def load_samples(dataset="samples") -> list[dict]:
     samples = []
-    with open(EVAL_DIR / "samples.jsonl", encoding="utf-8") as f:
+    with open(EVAL_DIR / f"{dataset}.jsonl", encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if line:
@@ -50,8 +51,12 @@ def match_expected(proposed_names: set[str], expected: list[dict]) -> tuple[list
 
 
 def main() -> None:
-    limit = int(sys.argv[1]) if len(sys.argv) > 1 else 0
-    samples = load_samples()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("limit", type=int, nargs="?", default=0)
+    parser.add_argument("--dataset", choices=["samples", "commerce"], default="samples")
+    args = parser.parse_args()
+    limit = args.limit
+    samples = load_samples(args.dataset)
     if limit:
         samples = samples[:limit]
 
@@ -80,6 +85,7 @@ def main() -> None:
     mean_recall = sum(r["recall"] for r in results) / total if total else 0.0
     passed = sum(1 for r in results if r["ok"])
     report = {
+        "dataset": args.dataset,
         "ran_at": datetime.now().isoformat(timespec="seconds"),
         "model": llm.model_label,
         "prompt_version": PROMPT_VERSION,
@@ -89,7 +95,8 @@ def main() -> None:
     }
     out_dir = EVAL_DIR / "reports"
     out_dir.mkdir(exist_ok=True)
-    out = out_dir / f"report-{datetime.now().strftime('%Y%m%d-%H%M%S')}.json"
+    prefix = "report" if args.dataset == "samples" else "commerce"
+    out = out_dir / f"{prefix}-{datetime.now().strftime('%Y%m%d-%H%M%S')}.json"
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\n通过率 {passed}/{total} = {report['pass_rate']:.0%} · 平均召回 {report['mean_recall']:.1%} · 报告 {out}")
 

@@ -1,0 +1,20 @@
+{"id": "commerce-01", "domain": "虚构带货场景", "text": "晨光维C片的核心成分是维生素C。", "expected_object_types": [{"name": "product"}, {"name": "ingredient"}]}
+{"id": "commerce-02", "domain": "虚构带货场景", "text": "晨光维C片由示例一厂生产。", "expected_object_types": [{"name": "product"}, {"name": "factory"}]}
+{"id": "commerce-03", "domain": "虚构带货场景", "text": "示例一厂生产了批次C01。", "expected_object_types": [{"name": "factory"}, {"name": "batch"}]}
+{"id": "commerce-04", "domain": "虚构带货场景", "text": "批次C01对应晨光维C片。", "expected_object_types": [{"name": "batch"}, {"name": "product"}]}
+{"id": "commerce-05", "domain": "虚构带货场景", "text": "演示品牌甲委托生产晨光维C片。", "expected_object_types": [{"name": "brand_party"}, {"name": "product"}]}
+{"id": "commerce-06", "domain": "虚构带货场景", "text": "示例一厂提交了示例证书A。", "expected_object_types": [{"name": "factory"}, {"name": "certification"}]}
+{"id": "commerce-07", "domain": "虚构带货场景", "text": "晨光维C片的资质凭证为示例证书B。", "expected_object_types": [{"name": "product"}, {"name": "certification"}]}
+{"id": "commerce-08", "domain": "虚构带货场景", "text": "主播小晨讲述了直播稿DEMO-LIVE。", "expected_object_types": [{"name": "anchor"}, {"name": "script"}]}
+{"id": "commerce-09", "domain": "虚构带货场景", "text": "直播稿DEMO-LIVE推广晨光维C片。", "expected_object_types": [{"name": "script"}, {"name": "product"}]}
+{"id": "commerce-10", "domain": "虚构带货场景", "text": "直播稿DEMO-LIVE含有宣称“全网最佳”。", "expected_object_types": [{"name": "script"}, {"name": "claim"}]}
+{"id": "commerce-11", "domain": "虚构带货场景", "text": "宣称“全网最佳”有绝对化宣传风险。", "expected_object_types": [{"name": "claim"}, {"name": "violation"}]}
+{"id": "commerce-12", "domain": "虚构带货场景", "text": "绝对化宣传风险依据广告法第九条复核。", "expected_object_types": [{"name": "violation"}, {"name": "regulation"}]}
+{"id": "commerce-13", "domain": "虚构带货场景", "text": "直播稿DEMO-LIVE包含宣称“根治感冒”。", "expected_object_types": [{"name": "script"}, {"name": "claim"}]}
+{"id": "commerce-14", "domain": "虚构带货场景", "text": "宣称“根治感冒”涉及疾病治疗宣传风险。", "expected_object_types": [{"name": "claim"}, {"name": "violation"}]}
+{"id": "commerce-15", "domain": "虚构带货场景", "text": "疾病治疗宣传风险参考平台不可靠声明政策复核。", "expected_object_types": [{"name": "violation"}, {"name": "regulation"}]}
+{"id": "commerce-16", "domain": "虚构带货场景", "text": "主播小晨直播推广晨光维C片。", "expected_object_types": [{"name": "anchor"}, {"name": "product"}]}
+{"id": "commerce-17", "domain": "虚构带货场景", "text": "演示品牌甲与示例一厂签订生产合同。", "expected_object_types": [{"name": "brand_party"}, {"name": "factory"}]}
+{"id": "commerce-18", "domain": "虚构带货场景", "text": "维生素C原料用于批次C01。", "expected_object_types": [{"name": "ingredient"}, {"name": "batch"}]}
+{"id": "commerce-19", "domain": "虚构带货场景", "text": "示例证书B的适用范围须依照示例规则甲核验。", "expected_object_types": [{"name": "certification"}, {"name": "regulation"}]}
+{"id": "commerce-20", "domain": "虚构带货场景", "text": "主播小晨在直播稿DEMO-LIVE中介绍晨光维C片。", "expected_object_types": [{"name": "anchor"}, {"name": "script"}, {"name": "product"}]}

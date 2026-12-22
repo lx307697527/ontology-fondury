@@ -1,19 +1,25 @@
 """MCP server：把知识图谱暴露为 LLM 工具，供外部客户端（Claude Desktop / opencode / Cursor）挂载。
 
-工具（4 个）：
+工具（5 个）：
 - list_object_types()：本体目录（LLM 先调此了解有哪些实体类型）
 - list_link_types()：关系类型目录（了解有哪些关系可遍历）
 - search_objects(q, type_name?, limit?)：按标题 ILIKE 搜索 + 可选类型过滤
+- get_object_neighbors：按关系和徽章遍历最多五跳
 - get_object_detail(object_id)：对象详情 + 邻居遍历（出/入方向，带 link_type_name）
 
 复用 app.db.SessionLocal（手动开 session，不走 FastAPI Depends）。查询逻辑与
 app.modules.api.objects / search 对齐。入口：python -m app.mcp_main（stdio 传输）。
 """
 
-from sqlalchemy import or_, select
+from typing import Annotated
+
+from pydantic import Field
+from sqlalchemy import select
+
+from app.modules.api.objects import Badge, traverse
 
 from app.db import SessionLocal
-from app.models import Link, LinkType, Object, ObjectType
+from app.models import LinkType, Object, ObjectType
 from fastmcp import FastMCP
 
 mcp = FastMCP("ontology-fondry")
@@ -99,27 +105,7 @@ def get_object_detail(object_id: str) -> dict:
         if obj is None:
             return {"error": f"object {object_id} not found"}
         type_names = {t.id: t.name for t in db.scalars(select(ObjectType)).all()}
-        rows = db.execute(
-            select(Link, LinkType, Object)
-            .join(LinkType, Link.link_type_id == LinkType.id)
-            .join(Object, or_(Link.source_object_id == Object.id, Link.target_object_id == Object.id))
-            .where(or_(Link.source_object_id == object_id, Link.target_object_id == object_id))
-            .where(Object.id != object_id)
-            .limit(200)
-        ).all()
-        neighbors = [
-            {
-                "link_type_name": link_type.name,
-                "direction": "out" if link.source_object_id == object_id else "in",
-                "object": {
-                    "id": other.id,
-                    "title": other.title,
-                    "object_type_name": type_names.get(other.object_type_id, ""),
-                    "provenance": other.provenance,
-                },
-            }
-            for link, link_type, other in rows
-        ]
+        neighbors = _neighbors(db, object_id, 1, None, None, 200)
         return {
             "object": {
                 "id": obj.id,
@@ -131,3 +117,35 @@ def get_object_detail(object_id: str) -> dict:
             },
             "neighbors": neighbors,
         }
+
+def _neighbors(db, object_id, depth, link_type, provenance, limit):
+    return [
+        {
+            "parent_id": edge.parent_id,
+            "depth": edge.depth,
+            "link_type_name": edge.link_type_name,
+            "direction": edge.direction,
+            "object": edge.object.model_dump(include={
+                "id", "title", "object_type_name", "provenance", "confidence", "source_chunk_ids"
+            }),
+        }
+        for edge in traverse(db, object_id, depth, link_type, provenance, limit)
+    ]
+
+
+@mcp.tool
+def get_object_neighbors(
+    object_id: str,
+    depth: Annotated[int, Field(ge=1, le=5)] = 1,
+    link_type: str | None = None,
+    provenance: Badge | None = None,
+    limit: Annotated[int, Field(ge=1, le=1000)] = 200,
+) -> dict:
+    """按对象 ID 双向遍历 1–5 跳。按关系名和邻居来源逐跳过滤，最多返回 limit 条关系。
+    每条含 parent_id、depth、相对父节点的 direction、link_type_name 和带来源徽章的 object。
+    用于多跳问题，如从达人经产品找到原料。先用 search_objects 确定起点。
+    """
+    with SessionLocal() as db:
+        if db.get(Object, object_id) is None:
+            return {"error": f"object {object_id} not found"}
+        return {"neighbors": _neighbors(db, object_id, depth, link_type, provenance, limit)}
