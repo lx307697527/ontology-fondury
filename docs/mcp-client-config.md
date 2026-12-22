@@ -1,6 +1,6 @@
 # MCP 客户端挂载配置
 
-W3 的 MCP endpoint 以 **stdio** 暴露，外部 LLM 客户端挂载后即可把图谱当作工具集调用。工具：`list_object_types` / `list_link_types` / `search_objects(q, type_name?, limit?)` / `get_object_detail(object_id)`。
+W3 的 MCP endpoint 以 **stdio** 暴露，外部 LLM 客户端挂载后即可把图谱当作工具集调用。工具：`list_object_types` / `list_link_types` / `search_objects(q, type_name?, limit?)` / `get_object_detail(object_id)` / `get_object_neighbors(object_id, depth?, link_type?, provenance?, limit?)`。
 
 ## 前置
 
@@ -81,3 +81,11 @@ opencode 的 MCP 配置（`opencode.json` 或 `~/.config/opencode/opencode.json`
 3. 「合规话术分级？」→ `search_objects` 找话术/合规对象，`get_object_detail` 看分级属性或邻居。
 
 截图/录屏落 `docs/demo/w3-mcp/`（人工产出，testplan 明确不自动化）。
+
+### 两跳查询
+
+向客户端提问「睡眠研究所·老周推广的产品中，有哪些原料？」。先用 search_objects 搜索达人，再把返回的 ID 传给 get_object_neighbors，设置 depth=2。根据 parent_id 拼接路径，按 direction 判断边的方向。示例手册中有一条路径为老周 → 褪黑素软糖 → 柠檬酸。回答时保留每个对象的 provenance，llm 代表尚未人工确认。
+
+默认 1 跳、200 条关系，最多 5 跳、1000 条。link_type 和 provenance 在每一跳生效，跨不同关系时留空。结果只保留通往下一层的边，达到上限时可能不完整。
+
+独立 stdio 客户端验证可在 backend 目录运行 `python -m pytest -s tests/test_mcp_neighbors.py`。仅使用隔离 PostgreSQL 实例，测试夹具会重建本地 fondry_test 库的表。测试按手册标注两条关系，验证协议、路径和徽章，不依赖模型密钥，不评估模型自主选工具的能力。

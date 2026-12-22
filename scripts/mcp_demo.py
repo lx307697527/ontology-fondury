@@ -1,4 +1,4 @@
-"""W3 MCP 演示：用 fastmcp.Client 以 stdio 连本地 MCP server，串调四工具，
+"""W3 MCP 演示：用 fastmcp.Client 以 stdio 连本地 MCP server，串调五工具，
 打印 LLM 可消费的结构化结果。不依赖外部 LLM，可复现。
 
 真实问答演示（挂 opencode / Claude Desktop / Cursor）见 docs/mcp-client-config.md，
@@ -55,6 +55,8 @@ async def main():
             oid = objs[0]["id"]
             det = _parse(await client.call_tool("get_object_detail", {"object_id": oid}))
             _show(f"get_object_detail({oid})", det)
+            hops = await client.call_tool("get_object_neighbors", {"object_id": oid, "depth": 2})
+            _show("get_object_neighbors (2 hops)", _parse(hops))
 
         lts = _parse(await client.call_tool("list_link_types", {}))
         _show("list_link_types (前 5)", (lts or [])[:5])
