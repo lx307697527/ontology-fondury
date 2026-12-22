@@ -58,3 +58,45 @@ def test_prompt_citation(monkeypatch):
     hit["quote"] = "虚构"
     with pytest.raises(ValueError):
         report(request, product, [])
+
+
+def test_audit_export(client, product):
+    from app.models import AuditLog, Chunk, Document
+
+    with SessionLocal.begin() as db:
+        doc = Document(filename="来源.md")
+        db.add(doc)
+        db.flush()
+        chunk = Chunk(document_id=doc.id, seq=0, text="演示软糖含有演示原料")
+        db.add(chunk)
+        db.flush()
+        row = db.get(Object, product.id)
+        row.source_chunk_ids = [chunk.id]
+        row.status = "draft"
+        db.add(AuditLog(entity="object_type", entity_id=product.id, action="approve", actor="other"))
+    try:
+        payload = dict(product_id=product.id, market="eu", script="这是最佳选择。")
+        url = "/api/compliance/export"
+        assert client.post(url, json=payload).status_code == 404
+        for decision in ("reject", "approve"):
+            result = client.post(f"/api/review/object/{product.id}/{decision}",
+                                 json={"actor": "chen", "comment": decision})
+            assert result.status_code == 200
+        response = client.post(url, json=payload)
+        assert response.status_code == 200
+        assert response.headers["content-disposition"].startswith("attachment")
+        assert response.headers["cache-control"] == "no-store"
+        data = response.json()
+        assert data["conclusion"] == "需人工复核"
+        assert data["checked_at"].endswith("Z")
+        assert data["findings"][0]["sentence"] == payload["script"]
+        assert len(data["entities"]) == 3
+        assert [e["action"] for e in data["timeline"]] == ["reject", "approve"]
+        assert all(e["actor"] == "chen" for e in data["timeline"])
+        sources = {s["id"]: s for s in data["sources"]}
+        assert sources[chunk.id]["text"] == chunk.text
+        assert sources["demo-chunk"]["missing"]
+    finally:
+        with SessionLocal.begin() as db:
+            db.execute(delete(AuditLog).where(AuditLog.entity_id == product.id))
+            db.delete(doc)
