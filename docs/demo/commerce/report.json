@@ -1,0 +1,64 @@
+{
+  "mode": "annotated",
+  "nodes": [
+    "DEMO-LIVE",
+    "不可靠声明政策",
+    "广告法",
+    "晨光维C片",
+    "维生素C"
+  ],
+  "edges": [
+    "contains_ingredient",
+    "promotes"
+  ],
+  "policy": "# 宣传复核卡\n平台参考 Google Ads 不可靠声明政策，宣传不应承诺不可信的治疗结果。\nhttps://support.google.com/adspolicy/answer/6020955\n中国市场另查《广告法》第九条第三项关于“最佳”等绝对化用语的限制。平台政策与法律依据需分别核实。演示规则只用于筛查，不能替代法律意见。",
+  "report": {
+    "version": "v0",
+    "checked_at": "2026-12-21T20:29:34.017154Z",
+    "product_id": "4e90f7b0d26a4cb59b122b1fc86256c3",
+    "market": "cn",
+    "script": "直播稿 DEMO-LIVE（虚构反例，禁止投放）\n今天介绍晨光维C片。\n这是全网最佳选择！\n它能根治感冒。",
+    "use_llm": false,
+    "conclusion": "需人工复核",
+    "findings": [
+      {
+        "line": 3,
+        "sentence": "这是全网最佳选择！",
+        "rule": "absolute",
+        "reason": "绝对化宣传",
+        "source": "广告法第九条第三项",
+        "method": "keyword",
+        "origin": "script.txt:3"
+      },
+      {
+        "line": 4,
+        "sentence": "它能根治感冒。",
+        "rule": "medical",
+        "reason": "疾病治疗或替代药物宣称",
+        "source": "samples/health-commerce/konuo-influencer-script-ledger.md L20,L48",
+        "method": "keyword",
+        "origin": "script.txt:4"
+      },
+      {
+        "rule": "missing_evidence",
+        "scope": "script",
+        "reason": "未找到已审核的资质编号",
+        "source": {
+          "product_id": "4e90f7b0d26a4cb59b122b1fc86256c3",
+          "relation": "certified_by"
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "relation": "contains_ingredient",
+        "link_id": "e37ccbae71b34f17a460a2952566c4c4",
+        "object_id": "5d1421ac5d6149949a5e91d91bea3a86",
+        "title": "维生素C",
+        "chunk_id": "dc934bf7f36d466cb6a47aeb765bc50e",
+        "field": "restricted_markets",
+        "value": null
+      }
+    ]
+  }
+}
